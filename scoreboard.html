@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>학교 스포츠 클럽 대회 전광판</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #141c33;
+      --panel-2: #1c2747;
+      --text: #f3f6ff;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --win: #22c55e;
+      --lose: #64748b;
+      --live: #ef4444;
+      --border: #2a3a63;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #0f172a;
+    }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, select, input {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button.active { background: var(--accent); color: #06121f; font-weight: 700; }
+    main { padding: 20px 24px; max-width: 1600px; margin: 0 auto; }
+
+    /* 체육관 3코트 배치도 */
+    .gym-layout {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+    .gym-header {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+    }
+    .courts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .court {
+      background: #0d1f1a;
+      border: 2px solid #2dd4bf66;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 220px;
+    }
+    .court-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--live);
+      color: #fff;
+    }
+    .matchup {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .team-name { font-size: 1.35rem; font-weight: 700; }
+    .score { font-size: 2.6rem; font-weight: 800; color: var(--accent); }
+    .vs { color: var(--muted); font-weight: 700; }
+
+    /* 토너먼트 대진표 */
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .bracket {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .round-title { text-align: center; color: var(--accent); margin: 0 0 12px; }
+    .match-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .slot {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border-radius: 6px;
+      margin: 4px 0;
+      background: #0f172a;
+    }
+    .slot.winner { border-left: 4px solid var(--win); color: #bbf7d0; font-weight: 700; }
+    .slot.loser { color: var(--lose); text-decoration: line-through; opacity: 0.65; }
+
+    /* 관리자 패널 */
+    .admin-panel {
+      display: none;
+      margin-top: 24px;
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .admin-panel.open { display: block; }
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .admin-card {
+      background: var(--panel-2);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .row { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+    @media (max-width: 960px) {
+      .courts-grid, .bracket { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>학교 스포츠 클럽 대회 실시간 전광판</h1>
+    <div class="controls">
+      <button id="btnAdmin">관리자 모드</button>
+      <button id="btnFullscreen">전체화면 (F11)</button>
+      <button id="btnReset">초기화</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="gym-layout">
+      <div class="gym-header">
+        <span>출입문 (남측)</span>
+        <strong>체육관 3코트 실시간 배치 현황</strong>
+        <span>본부석 (북측)</span>
+      </div>
+      <div class="courts-grid" id="courtsGrid"></div>
+    </section>
+
+    <div class="tabs">
+      <button class="tab active" data-grade="1">1학년 토너먼트</button>
+      <button class="tab" data-grade="2">2학년 토너먼트</button>
+    </div>
+    <section class="bracket" id="bracketView"></section>
+
+    <section class="admin-panel" id="adminPanel">
+      <h2>경기 진행 및 승자 확정 (자동 다음 라운드 진출)</h2>
+      <div class="admin-grid" id="adminGrid"></div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "sports_club_board_v1";
+    const defaultState = {
+      activeGrade: "1",
+      courts: [
+        { court: 1, grade: "1", matchId: "g1_qf1", status: "진행 중" },
+        { court: 2, grade: "1", matchId: "g1_qf2", status: "진행 중" },
+        { court: 3, grade: "2", matchId: "g2_qf1", status: "진행 중" }
+      ],
+      brackets: {
+        "1": {
+          qf: [
+            { id: "g1_qf1", label: "1학년 8강-1", a: "1-1반", b: "1-4반", scoreA: 12, scoreB: 9, winner: null },
+            { id: "g1_qf2", label: "1학년 8강-2", a: "1-2반", b: "1-5반", scoreA: 7, scoreB: 7, winner: null },
+            { id: "g1_qf3", label: "1학년 8강-3", a: "1-3반", b: "1-6반", scoreA: 0, scoreB: 0, winner: null },
+            { id: "g1_qf4", label: "1학년 8강-4", a: "1-7반", b: "1-8반", scoreA: 0, scoreB: 0, winner: null }
+          ],
+          sf: [
+            { id: "g1_sf1", label: "1학년 준결승-1", a: "TBD", b: "TBD", scoreA: 0, scoreB: 0, winner: null },
+            { id: "g1_sf2", label: "1학년 준결승-2", a: "TBD", b: "TBD", scoreA: 0, scoreB: 0, winner: null }
+          ],
+          f: [
+            { id: "g1_f1", label: "1학년 결승", a: "TBD", b: "TBD", scoreA: 0, scoreB: 0, winner: null }
+          ]
+        },
+        "2": {
+          qf: [
+            { id: "g2_qf1", label: "2학년 8강-1", a: "2-1반", b: "2-3반", scoreA: 15, scoreB: 14, winner: null },
+            { id: "g2_qf2", label: "2학년 8강-2", a: "2-2반", b: "2-6반", scoreA: 0, scoreB: 0, winner: null },
+            { id: "g2_qf3", label: "2학년 8강-3", a: "2-4반", b: "2-7반", scoreA: 0, scoreB: 0, winner: null },
+            { id: "g2_qf4", label: "2학년 8강-4", a: "2-5반", b: "2-8반", scoreA: 0, scoreB: 0, winner: null }
+          ],
+          sf: [
+            { id: "g2_sf1", label: "2학년 준결승-1", a: "TBD", b: "TBD", scoreA: 0, scoreB: 0, winner: null },
+            { id: "g2_sf2", label: "2학년 준결승-2", a: "TBD", b: "TBD", scoreA: 0, scoreB: 0, winner: null }
+          ],
+          f: [
+            { id: "g2_f1", label: "2학년 결승", a: "TBD", b: "TBD", scoreA: 0, scoreB: 0, winner: null }
+          ]
+        }
+      }
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(defaultState);
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function findMatch(grade, matchId) {
+      const b = state.brackets[grade];
+      return [...b.qf, ...b.sf, ...b.f].find(m => m.id === matchId);
+    }
+
+    function setWinner(grade, matchId, winnerTeam) {
+      const b = state.brackets[grade];
+      const all = [...b.qf, ...b.sf, ...b.f];
+      const match = all.find(m => m.id === matchId);
+      if (!match) return;
+      match.winner = winnerTeam;
+
+      const idxQf = b.qf.findIndex(m => m.id === matchId);
+      if (idxQf !== -1) {
+        const target = b.sf[Math.floor(idxQf / 2)];
+        if (idxQf % 2 === 0) target.a = winnerTeam; else target.b = winnerTeam;
+      }
+      const idxSf = b.sf.findIndex(m => m.id === matchId);
+      if (idxSf !== -1) {
+        const target = b.f[0];
+        if (idxSf % 2 === 0) target.a = winnerTeam; else target.b = winnerTeam;
+      }
+      save();
+    }
+
+    function renderCourts() {
+      const grid = document.getElementById("courtsGrid");
+      grid.innerHTML = state.courts.map(c => {
+        const m = findMatch(c.grade, c.matchId) || { label: "-", a: "-", b: "-", scoreA: 0, scoreB: 0 };
+        return `
+          <div class="court">
+            <div class="court-top">
+              <strong>${c.court}코트 (${c.grade}학년)</strong>
+              <span class="badge">${c.status}</span>
+            </div>
+            <div style="color:#cbd5e1;font-size:0.9rem;margin-bottom:8px;">${m.label}</div>
+            <div class="matchup">
+              <div>
+                <div class="team-name">${m.a}</div>
+                <div class="score">${m.scoreA}</div>
+              </div>
+              <div class="vs">VS</div>
+              <div>
+                <div class="team-name">${m.b}</div>
+                <div class="score">${m.scoreB}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderBracket() {
+      const g = state.activeGrade;
+      const b = state.brackets[g];
+      const rounds = [
+        { title: "8강", list: b.qf },
+        { title: "준결승", list: b.sf },
+        { title: "결승", list: b.f }
+      ];
+      document.getElementById("bracketView").innerHTML = rounds.map(r => `
+        <div>
+          <h3 class="round-title">${r.title}</h3>
+          ${r.list.map(m => {
+            const clsA = m.winner ? (m.winner === m.a ? "winner" : "loser") : "";
+            const clsB = m.winner ? (m.winner === m.b ? "winner" : "loser") : "";
+            return `
+              <div class="match-card">
+                <div style="font-size:0.85rem;color:#94a3b8;margin-bottom:4px;">${m.label}</div>
+                <div class="slot ${clsA}"><span>${m.a}</span><strong>${m.scoreA}</strong></div>
+                <div class="slot ${clsB}"><span>${m.b}</span><strong>${m.scoreB}</strong></div>
+                <div style="font-size:0.8rem;color:#38bdf8;margin-top:6px;">
+                  ${m.winner ? `진출: ${m.winner} / 탈락: ${m.winner === m.a ? m.b : m.a}` : "진출자 대기 중"}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `).join("");
+    }
+
+    function renderAdmin() {
+      const g = state.activeGrade;
+      const b = state.brackets[g];
+      const all = [...b.qf, ...b.sf, ...b.f];
+      document.getElementById("adminGrid").innerHTML = all.map(m => `
+        <div class="admin-card">
+          <strong>${m.label}</strong>
+          <div class="row">
+            <span>${m.a}</span>
+            <input type="number" min="0" value="${m.scoreA}" style="width:64px" onchange="updateScore('${g}','${m.id}','a',this.value)">
+            <span>:</span>
+            <input type="number" min="0" value="${m.scoreB}" style="width:64px" onchange="updateScore('${g}','${m.id}','b',this.value)">
+            <span>${m.b}</span>
+          </div>
+          <div class="row">
+            <button onclick="setWinner('${g}','${m.id}','${m.a}')">${m.a} 승자 확정</button>
+            <button onclick="setWinner('${g}','${m.id}','${m.b}')">${m.b} 승자 확정</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.updateScore = (grade, matchId, side, val) => {
+      const m = findMatch(grade, matchId);
+      if (!m) return;
+      if (side === "a") m.scoreA = Number(val) || 0;
+      else m.scoreB = Number(val) || 0;
+      save();
+    };
+    window.setWinner = setWinner;
+
+    function render() {
+      document.querySelectorAll(".tab").forEach(t => {
+        t.classList.toggle("active", t.dataset.grade === state.activeGrade);
+      });
+      renderCourts();
+      renderBracket();
+      renderAdmin();
+    }
+
+    document.querySelectorAll(".tab").forEach(t => {
+      t.addEventListener("click", () => {
+        state.activeGrade = t.dataset.grade;
+        save();
+      });
+    });
+    document.getElementById("btnAdmin").addEventListener("click", () => {
+      document.getElementById("adminPanel").classList.toggle("open");
+    });
+    document.getElementById("btnFullscreen").addEventListener("click", () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+    document.getElementById("btnReset").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      state = structuredClone(defaultState);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
